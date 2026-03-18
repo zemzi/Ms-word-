@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zemzi Word Editor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(to bottom, #f3f3f3 0%, #e8e8e8 100%);
+            overflow-x: hidden;
+        }
+
+        /* Top Menu Bar */
+        .menu-bar {
+            background: linear-gradient(to bottom, #2b579a 0%, #1e3f6f 100%);
+            color: white;
+            padding: 8px 20px;
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .menu-bar .logo {
+            font-weight: bold;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .menu-bar .logo::before {
+            content: "Z";
+            background: white;
+            color: #2b579a;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 3px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .menu-item {
+            color: white;
+            text-decoration: none;
+            padding: 6px 12px;
+            border-radius: 3px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .menu-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* Ribbon Toolbar */
+        .ribbon {
+            background: white;
+            border-bottom: 1px solid #d1d1d1;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .ribbon-tabs {
+            background: linear-gradient(to bottom, #f8f9fa 0%, #e9ecef 100%);
+            display: flex;
+            gap: 2px;
+            padding: 0 20px;
+            border-bottom: 1px solid #d1d1d1;
+        }
+
+        .ribbon-tab {
+            padding: 8px 20px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #444;
+            background: transparent;
+            border: none;
+            position: relative;
+        }
+
+        .ribbon-tab.active {
+            background: white;
+            color: #0078d4;
+            font-weight: 500;
+        }
+
+        .ribbon-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: #0078d4;
+        }
+
+        .ribbon-tab:hover:not(.active) {
+            background: rgba(0,0,0,0.03);
+        }
+
+        .ribbon-content {
+            padding: 10px 20px;
+            display: flex;
+            gap: 30px;
+            align-items: center;
+            background: white;
+        }
+
+        .ribbon-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            padding-right: 20px;
+            border-right: 1px solid #e0e0e0;
+        }
+
+        .ribbon-group:last-child {
+            border-right: none;
+        }
+
+        .tool-button {
+            background: white;
+            border: 1px solid transparent;
+            padding: 6px 12px;
+            cursor: pointer;
+            border-radius: 3px;
+            font-size: 13px;
+            color: #444;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .tool-button:hover {
+            background: #f3f3f3;
+            border-color: #d0d0d0;
+        }
+
+        .tool-button:active {
+            background: #e0e0e0;
+        }
+
+        .tool-button.active {
+            background: #e7f3ff;
+            border-color: #0078d4;
+            color: #0078d4;
+        }
+
+        .font-select {
+            padding: 6px 10px;
+            border: 1px solid #d0d0d0;
+            border-radius: 3px;
+            font-size: 13px;
+            min-width: 150px;
+            background: white;
+            cursor: pointer;
+            font-family: 'Segoe UI', 'Noto Sans Devanagari', sans-serif;
+        }
+
+        .font-select:hover {
+            border-color: #0078d4;
+        }
+
+        .font-size-select {
+            padding: 6px 10px;
+            border: 1px solid #d0d0d0;
+            border-radius: 3px;
+            font-size: 13px;
+            width: 60px;
+            background: white;
+            cursor: pointer;
+        }
+
+        /* Document Area */
+        .document-container {
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+            min-height: calc(100vh - 150px);
+        }
+
+        .page {
+            background: white;
+            width: 8.5in;
+            min-height: 11in;
+            padding: 1in;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .editor {
+            width: 100%;
+            min-height: 9in;
+            border: none;
+            outline: none;
+            font-family: 'Calibri', 'Noto Sans Devanagari', 'Mangal', sans-serif;
+            font-size: 11pt;
+            line-height: 1.5;
+            background: transparent;
+            overflow-wrap: break-word;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .editor:empty:before {
+            content: attr(data-placeholder);
+            color: #999;
+            font-style: italic;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to bottom, #f3f3f3 0%, #e8e8e8 100%);
+            border-top: 1px solid #d1d1d1;
+            padding: 6px 20px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            font-size: 12px;
+            color: #444;
+            z-index: 100;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .zoom-control {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .zoom-slider {
+            width: 100px;
+        }
+
+        /* Full Screen Mode */
+        body.fullscreen {
+            background: white;
+        }
+
+        body.fullscreen .menu-bar,
+        body.fullscreen .ribbon,
+        body.fullscreen .status-bar {
+            display: none;
+        }
+
+        body.fullscreen .document-container {
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        body.fullscreen .page {
+            width: 100%;
+            min-height: 100vh;
+            box-shadow: none;
+            margin: 0;
+        }
+
+        /* Exit Full Screen Button */
+        .exit-fullscreen-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #2b579a;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            z-index: 9999;
+            display: none;
+            transition: all 0.2s;
+        }
+
+        body.fullscreen .exit-fullscreen-btn {
+            display: block;
+        }
+
+        .exit-fullscreen-btn:hover {
+            background: #1e3f6f;
+            transform: scale(1.05);
+        }
+
+        /* Format Buttons Icons */
+        .icon-bold::before { content: "B"; font-weight: bold; }
+        .icon-italic::before { content: "I"; font-style: italic; }
+        .icon-underline::before { content: "U"; text-decoration: underline; }
+        .icon-align-left::before { content: "≡"; }
+        .icon-align-center::before { content: "≣"; }
+        .icon-align-right::before { content: "≡"; transform: scaleX(-1); display: inline-block; }
+
+        @media print {
+            body {
+                background: white;
+            }
+            .menu-bar, .ribbon, .status-bar, .exit-fullscreen-btn {
+                display: none;
+            }
+            .document-container {
+                padding: 0;
+            }
+            .page {
+                box-shadow: none;
+                margin: 0;
+            }
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 12px;
+            height: 12px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 6px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+    </style>
+</head>
+<body>
+    <!-- Exit Full Screen Button -->
+    <button class="exit-fullscreen-btn" onclick="exitFullScreen()">
+        ✕ Exit Full Screen
+    </button>
+
+    <!-- Top Menu Bar -->
+    <div class="menu-bar">
+        <div class="logo">Zemzi Word Editor</div>
+        <div class="menu-item" onclick="saveText()">File</div>
+        <div class="menu-item">Edit</div>
+        <div class="menu-item">View</div>
+        <div class="menu-item">Insert</div>
+        <div class="menu-item">Help</div>
+    </div>
+
+    <!-- Ribbon Toolbar -->
+    <div class="ribbon">
+        <div class="ribbon-tabs">
+            <button class="ribbon-tab active">Home</button>
+            <button class="ribbon-tab">Insert</button>
+            <button class="ribbon-tab">Layout</button>
+            <button class="ribbon-tab">Review</button>
+        </div>
+        <div class="ribbon-content">
+            <!-- Clipboard Group -->
+            <div class="ribbon-group">
+                <button class="tool-button" onclick="pasteText()" title="Paste (Ctrl+V)">
+                    📋 Paste
+                </button>
+                <button class="tool-button" onclick="copyText()" title="Copy (Ctrl+C)">
+                    📄 Copy
+                </button>
+                <button class="tool-button" onclick="enterFullScreen()" title="Full Screen">
+                    ⛶ Full Screen
+                </button>
+            </div>
+
+            <!-- Font Group -->
+            <div class="ribbon-group">
+                <select class="font-select" id="fontFamily" onchange="changeFontFamily()">
+                    <option value="Calibri">Calibri</option>
+                    <option value="Arial">Arial</option>
+                    <option value="Times New Roman">Times New Roman</option>
+                    <option value="Georgia">Georgia</option>
+                    <option value="Mangal">Mangal (Hindi)</option>
+                    <option value="Noto Sans Devanagari">Noto Sans Devanagari</option>
+                </select>
+                <select class="font-size-select" id="fontSize" onchange="changeFontSize()">
+                    <option value="8">8</option>
+                    <option value="9">9</option>
+                    <option value="10">10</option>
+                    <option value="11" selected>11</option>
+                    <option value="12">12</option>
+                    <option value="14">14</option>
+                    <option value="16">16</option>
+                    <option value="18">18</option>
+                    <option value="20">20</option>
+                    <option value="24">24</option>
+                    <option value="28">28</option>
+                    <option value="36">36</option>
+                </select>
+            </div>
+
+            <!-- Format Group -->
+            <div class="ribbon-group">
+                <button class="tool-button" id="boldBtn" onclick="formatText('bold')" title="Bold (Ctrl+B)">
+                    <span class="icon-bold"></span>
+                </button>
+                <button class="tool-button" id="italicBtn" onclick="formatText('italic')" title="Italic (Ctrl+I)">
+                    <span class="icon-italic"></span>
+                </button>
+                <button class="tool-button" id="underlineBtn" onclick="formatText('underline')" title="Underline (Ctrl+U)">
+                    <span class="icon-underline"></span>
+                </button>
+            </div>
+
+            <!-- Alignment Group -->
+            <div class="ribbon-group">
+                <button class="tool-button" onclick="formatText('justifyLeft')" title="Align Left">
+                    <span class="icon-align-left"></span>
+                </button>
+                <button class="tool-button" onclick="formatText('justifyCenter')" title="Center">
+                    <span class="icon-align-center"></span>
+                </button>
+                <button class="tool-button" onclick="formatText('justifyRight')" title="Align Right">
+                    <span class="icon-align-right"></span>
+                </button>
+            </div>
+
+            <!-- Actions Group -->
+            <div class="ribbon-group">
+                <button class="tool-button" onclick="saveText()" title="Save Document">
+                    💾 Save
+                </button>
+                <button class="tool-button" onclick="window.print()" title="Print">
+                    🖨️ Print
+                </button>
+                <button class="tool-button" onclick="clearText()" title="New Document">
+                    📄 New
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Document Area -->
+    <div class="document-container">
+        <div class="page">
+            <div class="editor" 
+                 id="editor" 
+                 contenteditable="true" 
+                 data-placeholder="Type here to start your document... / अपना दस्तावेज़ लिखना शुरू करें..."
+                 spellcheck="false"></div>
+        </div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+        <div class="status-item">
+            <strong>Page:</strong> 1 of 1
+        </div>
+        <div class="status-item">
+            <strong>Words:</strong> <span id="wordCount">0</span>
+        </div>
+        <div class="status-item">
+            <strong>Characters:</strong> <span id="charCount">0</span>
+        </div>
+        <div class="zoom-control">
+            <span>🔍</span>
+            <input type="range" class="zoom-slider" min="50" max="200" value="100" id="zoomSlider" onchange="changeZoom()">
+            <span id="zoomPercent">100%</span>
+        </div>
+    </div>
+
+    <script>
+        const editor = document.getElementById('editor');
+        const wordCount = document.getElementById('wordCount');
+        const charCount = document.getElementById('charCount');
+
+        let isProcessingSpace = false;
+
+        // Paste Function
+        async function pasteText() {
+            try {
+                const text = await navigator.clipboard.readText();
+                document.execCommand('insertText', false, text);
+                editor.focus();
+            } catch (err) {
+                // Fallback for browsers that don't support clipboard API
+                alert('Please use Ctrl+V to paste');
+            }
+        }
+
+        // Copy Function
+        async function copyText() {
+            const selection = window.getSelection();
+            const selectedText = selection.toString();
+            
+            if (selectedText.length === 0) {
+                // If nothing selected, copy all text
+                const allText = editor.innerText || editor.textContent || '';
+                try {
+                    await navigator.clipboard.writeText(allText);
+                    alert('All text copied to clipboard!');
+                } catch (err) {
+                    alert('Please select text and use Ctrl+C to copy');
+                }
+            } else {
+                // Copy selected text
+                try {
+                    await navigator.clipboard.writeText(selectedText);
+                    alert('Selected text copied!');
+                } catch (err) {
+                    document.execCommand('copy');
+                }
+            }
+            editor.focus();
+        }
+
+        // Full Screen Functions
+        function enterFullScreen() {
+            document.body.classList.add('fullscreen');
+            editor.focus();
+        }
+
+        function exitFullScreen() {
+            document.body.classList.remove('fullscreen');
+            editor.focus();
+        }
+
+        // Keyboard shortcut for full screen (F11 alternative)
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && document.body.classList.contains('fullscreen')) {
+                exitFullScreen();
+            }
+        });
+
+        // Normal space key behavior
+        editor.addEventListener('keydown', function(e) {
+            if (e.key === ' ' || e.code === 'Space' || e.keyCode === 32) {
+                if (isProcessingSpace) {
+                    e.preventDefault();
+                    return false;
+                }
+                isProcessingSpace = true;
+                setTimeout(() => { isProcessingSpace = false; }, 50);
+            }
+
+            // Keyboard shortcuts
+            if (e.ctrlKey || e.metaKey) {
+                if (e.key === 'b') {
+                    e.preventDefault();
+                    formatText('bold');
+                } else if (e.key === 'i') {
+                    e.preventDefault();
+                    formatText('italic');
+                } else if (e.key === 'u') {
+                    e.preventDefault();
+                    formatText('underline');
+                } else if (e.key === 's') {
+                    e.preventDefault();
+                    saveText();
+                }
+            }
+        });
+
+        // Update counts on input
+        editor.addEventListener('input', function() {
+            updateCounts();
+            updateFormatButtons();
+        });
+
+        editor.addEventListener('mouseup', updateFormatButtons);
+        editor.addEventListener('keyup', updateFormatButtons);
+
+        function updateFormatButtons() {
+            document.getElementById('boldBtn').classList.toggle('active', document.queryCommandState('bold'));
+            document.getElementById('italicBtn').classList.toggle('active', document.queryCommandState('italic'));
+            document.getElementById('underlineBtn').classList.toggle('active', document.queryCommandState('underline'));
+        }
+
+        function formatText(command) {
+            document.execCommand(command, false, null);
+            editor.focus();
+            updateFormatButtons();
+        }
+
+        function changeFontFamily() {
+            const font = document.getElementById('fontFamily').value;
+            document.execCommand('fontName', false, font);
+            editor.focus();
+        }
+
+        function changeFontSize() {
+            const size = document.getElementById('fontSize').value;
+            document.execCommand('fontSize', false, '7');
+            const fontElements = editor.querySelectorAll('font[size="7"]');
+            fontElements.forEach(element => {
+                element.removeAttribute('size');
+                element.style.fontSize = size + 'pt';
+            });
+            editor.focus();
+        }
+
+        function changeZoom() {
+            const zoom = document.getElementById('zoomSlider').value;
+            document.querySelector('.page').style.transform = `scale(${zoom / 100})`;
+            document.querySelector('.page').style.transformOrigin = 'top center';
+            document.getElementById('zoomPercent').textContent = zoom + '%';
+        }
+
+        function updateCounts() {
+            const text = editor.innerText || editor.textContent || '';
+            const words = text.trim().split(/\s+/).filter(word => word.length > 0).length;
+            const chars = text.length;
+            
+            wordCount.textContent = words || 0;
+            charCount.textContent = chars;
+        }
+
+        function clearText() {
+            const currentText = editor.innerText || editor.textContent || '';
+            if (currentText.length === 0 || confirm('Do you want to create a new document? Current document will be cleared.')) {
+                editor.innerHTML = '';
+                updateCounts();
+                editor.focus();
+            }
+        }
+
+        function saveText() {
+            const text = editor.innerText || editor.textContent || '';
+            if (text.trim().length === 0) {
+                alert('Document is empty. Please type something first.');
+                return;
+            }
+            
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Zemzi-Document-' + new Date().toISOString().slice(0, 10) + '.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Handle paste with Ctrl+V
+        editor.addEventListener('paste', function(e) {
+            e.preventDefault();
+            const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+            document.execCommand('insertText', false, text);
+        });
+
+        // Focus on load
+        window.onload = function() {
+            editor.focus();
+            updateCounts();
+        };
+    </script>
+</body>
+</html>
